@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:expressions/expressions.dart';
+import 'dart:math';
 
 void main() => runApp(const CalculatorApp());
 
@@ -29,6 +30,13 @@ class CalculatorScreen extends StatefulWidget {
 class _CalculatorScreenState extends State<CalculatorScreen> {
   String _expression = '';
   String _result = '';
+   // ✅ Add helper function here
+  String preprocessSqrt(String input) {
+    final regex = RegExp(r'√(\d+(\.\d+)?)');
+    return input.replaceAllMapped(regex, (match) {
+      return 'sqrt(${match.group(1)})';
+    });
+  }
 
   void _onPressed(String value) {
     setState(() {
@@ -37,9 +45,15 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         _result = '';
       } else if (value == '=') {
         try {
-          final exp = Expression.parse(_expression.replaceAll('×', '*').replaceAll('÷', '/'));
+          final exp = Expression.parse(preprocessSqrt(_expression)
+          .replaceAll('×', '*')
+          .replaceAll('÷', '/')); // ✅ NEW: Replace √ with sqrt());
+          final context = {
+            'sqrt': (num x) => sqrt(x),
+          };
           final evaluator = const ExpressionEvaluator();
-          final evalResult = evaluator.eval(exp, {});
+          final evalResult = evaluator.eval(exp, context); // ✅ Use context here
+          
           _result = '= $evalResult';
         } catch (e) {
           _result = '= Error';
@@ -112,6 +126,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                     _buildButton('C', color: Colors.redAccent),
                     _buildButton('=', color: Colors.green),
                     _buildButton('+', color: Colors.orange),
+                    _buildButton('√', color: Colors.purple), // ✅ NEW: Square root button
                   ],
                 ),
               ),
